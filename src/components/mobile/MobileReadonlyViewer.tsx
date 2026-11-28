@@ -21,11 +21,15 @@ export function MobileReadonlyViewer() {
             const q = search.trim().toLowerCase();
             list = list.filter(r => r.name.toLowerCase().includes(q) || r.owner.toLowerCase().includes(q));
         }
-        return list.sort((a, b) => b.added_at - a.added_at); // Newest first
+        return list.sort((a, b) => {
+            if (a.is_favorite && !b.is_favorite) return -1;
+            if (!a.is_favorite && b.is_favorite) return 1;
+            return (Number(b.added_at) || 0) - (Number(a.added_at) || 0); // Newest first
+        });
     }, [repositories, search]);
 
     return (
-        <div className="flex flex-col min-h-screen bg-[var(--color-bg)] w-full overflow-hidden safe-area-pt">
+        <div className="flex flex-col h-[100dvh] bg-[var(--color-bg)] w-full overflow-hidden safe-area-pt">
             <header className="flex-none px-4 pb-3 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md sticky top-0 z-10 pt-4 shadow-sm">
                 <div className="flex items-center justify-between mb-4 mt-2">
                     <div className="flex items-center gap-2">

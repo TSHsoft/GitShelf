@@ -100,8 +100,9 @@ export function PendingInbox() {
         try {
             const token = await useStore.getState().getDecryptedToken();
             if (token) {
+                const currentGistId = useStore.getState().gistId;
                 const { updateGistFile } = await import('@/lib/github/gists');
-                await updateGistFile(token, 'gitshelf_pending.json', '[]');
+                await updateGistFile(token, 'gitshelf_pending.json', '[]', currentGistId);
             }
             pendingRepos.forEach(url => removePendingRepo(url));
             setShowDiscardConfirm(false);

@@ -35,8 +35,8 @@ async function getDB() {
 export async function saveLocalData(data: GitShelfData) {
     const db = await getDB()
     
-    // 1. Decouple trash for isolation and performance
-    const { trash, ...mainData } = data
+    // 1. Decouple trash for isolation and performance; exclude pending_repos so Gist is always the source of truth
+    const { trash, pending_repos: _pending, ...mainData } = data
     
     // 2. Safety check: Protect main active database
     const existing = await db.get(DATA_STORE, DATA_KEY)
@@ -61,12 +61,13 @@ export async function loadLocalData(): Promise<GitShelfData | undefined> {
     
     if (!main) return undefined
     
-    // Safety Force: Even if old data structure exists in 'main', we strip it
-    const { trash: _oldTrash, ...cleanMain } = main as GitShelfData
+    // Safety Force: Even if old data structure exists in 'main', we strip trash and pending_repos
+    const { trash: _oldTrash, pending_repos: _oldPending, ...cleanMain } = main as GitShelfData
 
-    // Merge back for the App's memory state
+    // Merge back for the App's memory state (pending_repos always starts empty and loads from Gist)
     return {
         ...cleanMain,
+        pending_repos: [],
         trash: (trashWrapper as Partial<GitShelfData>)?.trash || {}
     }
 }
