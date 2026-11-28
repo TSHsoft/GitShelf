@@ -55,13 +55,14 @@ export const createDataSlice: StateCreator<GitShelfStore, [], [], DataSlice> = (
             nextRepos[id] = withFlags(repo)
         })
 
-        // Preserve any in-memory pending_repos (from eager/remote fetch) rather than wiping with stale local snapshot
-        const existingPending = get().data?.pending_repos || []
+        // Preserve any in-memory pending_repos (from eager/remote fetch) only if local snapshot has no pending_repos
+        // Otherwise trust local storage (or incoming data) without union-reintroducing previously cleared repos
         const incomingPending = data.pending_repos || []
-        const mergedPending = Array.from(new Set([...existingPending, ...incomingPending]))
+        const existingPending = get().data?.pending_repos || []
+        const effectivePending = incomingPending.length > 0 ? incomingPending : existingPending
 
         set({
-            data: { ...data, repositories: nextRepos, pending_repos: mergedPending },
+            data: { ...data, repositories: nextRepos, pending_repos: effectivePending },
             tagToRepos: buildTagIndex(nextRepos),
             isLoaded: true,
             viewMode: data.settings.view_mode ?? 'card',

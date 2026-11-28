@@ -63,7 +63,7 @@ export function MobileReadonlyViewer() {
                 </div>
             </header>
             
-            <main className="flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 space-y-3 safe-area-pb">
+            <main className="flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 space-y-3 safe-area-pb touch-pan-y" style={{ WebkitOverflowScrolling: 'touch' }}>
                 {pendingRepos.length > 0 && (
                     <div className="flex items-center gap-3 p-3.5 mb-1 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 shadow-sm animate-in slide-in-from-top-2 fade-in duration-300">
                         <Inbox className="w-5 h-5 shrink-0" />

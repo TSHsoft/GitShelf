@@ -91,19 +91,13 @@ export async function executeGistBackup() {
         // Backup trash to gitshelf_trash.json in the same gist
         const trashContent = JSON.stringify(trash || {})
         const { updateGistFile } = await import('@/lib/github/gists')
-        await updateGistFile(token, 'GitShelf_trash.json', trashContent, currentGistId)
+        await updateGistFile(token, 'gitshelf_trash.json', trashContent, currentGistId)
 
-        // If local has pending_repos when backing up, push them to the separate remote queue
-        if (pending_repos && pending_repos.length > 0) {
-            try {
-                const { getGistFile } = await import('@/lib/github/gists')
-                const result = await getGistFile(token, 'gitshelf_pending.json', currentGistId)
-                const remoteRepos = result ? JSON.parse(result.content) : []
-                const merged = Array.from(new Set([...remoteRepos, ...pending_repos]))
-                await updateGistFile(token, 'gitshelf_pending.json', JSON.stringify(merged), currentGistId || result?.id)
-            } catch (e) {
-                console.error('Failed to sync pending_repos to wrapper', e)
-            }
+        // Sync pending_repos to the separate remote queue
+        try {
+            await updateGistFile(token, 'gitshelf_pending.json', JSON.stringify(pending_repos || []), currentGistId)
+        } catch (e) {
+            console.error('Failed to sync pending_repos to wrapper', e)
         }
 
         state.setGistSyncStatus('success')

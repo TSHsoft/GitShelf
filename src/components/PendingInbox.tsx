@@ -78,9 +78,10 @@ export function PendingInbox() {
             try {
                 const token = await useStore.getState().getDecryptedToken();
                 if (token) {
+                    const currentGistId = useStore.getState().gistId;
                     const { updateGistFile } = await import('@/lib/github/gists');
                     const remainingRepos = useStore.getState().data.pending_repos || [];
-                    await updateGistFile(token, 'gitshelf_pending.json', JSON.stringify(remainingRepos));
+                    await updateGistFile(token, 'gitshelf_pending.json', JSON.stringify(remainingRepos), currentGistId);
 
                     // If new repositories were added, sync to Gist so remote backup stays up to date
                     if (newlyAddedCount > 0) {
