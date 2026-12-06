@@ -14,6 +14,32 @@ import type { Repository } from '@/types'
 import { useShallow } from 'zustand/react/shallow'
 import type { GitShelfStore } from '@/store/types'
 
+function InboxCheckButton({ githubToken }: { githubToken: string | null }) {
+    const inboxSyncStatus = useStore(s => s.inboxSyncStatus)
+    const pendingCount = useStore(s => s.data.pending_repos?.length || 0)
+
+    return (
+        <button
+            onClick={() => import('@/lib/github/inboxSync').then(m => m.checkRemoteInbox())}
+            disabled={!githubToken || inboxSyncStatus === 'checking'}
+            title="Check Mobile Pending Inbox on Gist"
+            className="flex h-[30px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-text-muted)]/40 transition-colors disabled:opacity-50"
+        >
+            {inboxSyncStatus === 'checking' ? (
+                <><Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /><span>Checking Inbox...</span></>
+            ) : inboxSyncStatus === 'found' ? (
+                <><Inbox className="h-3.5 w-3.5 text-blue-500" /><span className="text-blue-500">Found {pendingCount}</span></>
+            ) : inboxSyncStatus === 'empty' ? (
+                <><Inbox className="h-3.5 w-3.5 text-green-500" /><span className="text-green-500">Inbox Empty</span></>
+            ) : inboxSyncStatus === 'error' ? (
+                <><Inbox className="h-3.5 w-3.5 text-red-500" /><span className="text-red-500">Check Failed</span></>
+            ) : (
+                <><Inbox className="h-3.5 w-3.5" /><span>Inbox</span></>
+            )}
+        </button>
+    )
+}
+
 /** Compute the sorted flat list of repos (shared across all views) */
 function useSortedRepos(): Repository[] {
     const { data, searchQuery, searchTopics, selectedTagId, selectedFolderId, sortField, sortDir, filterLanguage, filterStars, filterUpdated, filterTag, filterTags, filterType, filterFavorite } = useStore(useShallow((state: GitShelfStore) => ({
@@ -330,24 +356,7 @@ export const RepoList = React.memo(function RepoList() {
                             onTopicsChange={(topics) => setSearchTopics(topics)}
                         />
                         <SyncButton />
-                        <button
-                            onClick={() => import('@/lib/github/inboxSync').then(m => m.checkRemoteInbox())}
-                            disabled={!githubToken || useStore.getState().inboxSyncStatus === 'checking'}
-                            title="Check Mobile Pending Inbox on Gist"
-                            className="flex h-[30px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-text-muted)]/40 transition-colors disabled:opacity-50"
-                        >
-                            {useStore(s => s.inboxSyncStatus) === 'checking' ? (
-                                <><Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /><span>Checking Inbox...</span></>
-                            ) : useStore(s => s.inboxSyncStatus) === 'found' ? (
-                                <><Inbox className="h-3.5 w-3.5 text-blue-500" /><span className="text-blue-500">Found {useStore.getState().data.pending_repos?.length || 0}</span></>
-                            ) : useStore(s => s.inboxSyncStatus) === 'empty' ? (
-                                <><Inbox className="h-3.5 w-3.5 text-green-500" /><span className="text-green-500">Inbox Empty</span></>
-                            ) : useStore(s => s.inboxSyncStatus) === 'error' ? (
-                                <><Inbox className="h-3.5 w-3.5 text-red-500" /><span className="text-red-500">Check Failed</span></>
-                            ) : (
-                                <><Inbox className="h-3.5 w-3.5" /><span>Inbox</span></>
-                            )}
-                        </button>
+                        <InboxCheckButton githubToken={githubToken} />
                         <ViewSwitcher />
                         <button
                             onClick={() => setShowAddModal(true)}
