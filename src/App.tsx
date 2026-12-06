@@ -245,77 +245,12 @@ function AppContent() {
 
     // Try to pop the remote pending_repos queue into our local queue
     useEffect(() => {
-        // Wait until local storage/IndexedDB has hydrated to avoid overwriting pending_repos
+        // Wait until local storage/IndexedDB has hydrated
         if (!isLoaded || !githubToken || patStatus === 'invalid' || !isOnline) return
 
-        const fetchRemoteInbox = async () => {
-            const currentGistId = useStore.getState().gistId || localStorage.getItem('_gs_gist_id')
-            try {
-                // Try the eager prefetch result first (started before React mounted)
-                const eagerPromise = getEagerInboxPromise()
-                if (eagerPromise) {
-                    clearEagerInboxPromise()
-                    const eagerRepos = await eagerPromise
-                    if (Array.isArray(eagerRepos)) {
-                        console.log('[Inbox] Loaded repos from eager prefetch:', eagerRepos)
-                        useStore.getState().setPendingRepos(eagerRepos)
-                        return
-                    }
-                }
-
-                // Intermediate fallback: lightweight raw URL fetch with cache-buster if credentials are known
-                const token = await useStore.getState().getDecryptedToken()
-                if (token) {
-                    let userProfile = useStore.getState().userProfile
-                    if (!userProfile) {
-                        try {
-                            const { fetchAuthenticatedUserProfile } = await import('@/lib/github')
-                            userProfile = await fetchAuthenticatedUserProfile(token)
-                            if (userProfile) useStore.getState().setUserProfile(userProfile)
-                        } catch (err) {
-                            console.warn('[Inbox] Failed to get user profile for raw URL fallback:', err)
-                        }
-                    }
-
-                    if (currentGistId && userProfile?.login) {
-                        const { fetchPendingInboxRaw } = await import('@/lib/github/gists')
-                        const remoteRepos = await fetchPendingInboxRaw(token, userProfile.login, currentGistId)
-                        if (Array.isArray(remoteRepos)) {
-                            console.log('[Inbox] Loaded repos from raw URL:', remoteRepos)
-                            useStore.getState().setPendingRepos(remoteRepos)
-                            return
-                        }
-                    }
-
-                    // Ultimate fallback: full GitHub Gist API fetch
-                    const { getGistFile } = await import('@/lib/github/gists')
-                    const result = await getGistFile(token, 'gitshelf_pending.json', currentGistId)
-                    if (result) {
-                        if (result.id) {
-                            useStore.getState().setGistId(result.id)
-                            localStorage.setItem('_gs_gist_id', result.id)
-                        }
-                        try {
-                            const remoteRepos = JSON.parse(result.content)
-                            if (Array.isArray(remoteRepos)) {
-                                console.log('[Inbox] Loaded repos from Gist API:', remoteRepos)
-                                useStore.getState().setPendingRepos(remoteRepos)
-                            } else {
-                                console.log('[Inbox] Gist API returned non-array pending repos:', result.content)
-                            }
-                        } catch (parseErr) {
-                            console.error('[Inbox] Failed to parse gitshelf_pending.json content:', parseErr, result.content)
-                        }
-                    } else {
-                        console.log('[Inbox] getGistFile found no gitshelf_pending.json in Gist')
-                    }
-                }
-            } catch (e) { 
-                console.error('Failed to sync remote inbox:', e) 
-            }
-        }
-
-        fetchRemoteInbox()
+        import('@/lib/github/inboxSync').then(({ checkRemoteInbox }) => {
+            checkRemoteInbox()
+        })
 
         // Re-fetch when the app becomes visible again, with a 30s cooldown to prevent redundant fetches
         let lastFetchTime = Date.now()
@@ -324,7 +259,9 @@ function AppContent() {
                 const now = Date.now()
                 if (now - lastFetchTime > 30000) {
                     lastFetchTime = now
-                    fetchRemoteInbox()
+                    import('@/lib/github/inboxSync').then(({ checkRemoteInbox }) => {
+                        checkRemoteInbox()
+                    })
                 }
             }
         }

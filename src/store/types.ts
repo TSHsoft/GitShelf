@@ -107,9 +107,11 @@ export interface SyncSlice {
 }
 
 export type BackupSyncStatus = 'idle' | 'syncing' | 'success' | 'error'
+export type InboxSyncStatus = 'idle' | 'checking' | 'found' | 'empty' | 'error'
 
 export interface AuthSlice {
     gistSyncStatus: BackupSyncStatus
+    inboxSyncStatus: InboxSyncStatus
     lastGistSyncTime: number | null
     gistSyncError: string | null
     githubToken: string | null
@@ -118,6 +120,7 @@ export interface AuthSlice {
     gistId: string | null
 
     setGistSyncStatus: (status: BackupSyncStatus) => void
+    setInboxSyncStatus: (status: InboxSyncStatus) => void
     setLastGistSyncTime: (time: number | null) => void
     setGistSyncError: (error: string | null) => void
     setGithubToken: (token: string | null) => void

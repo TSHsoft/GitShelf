@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '@/store/useStore';
 import { RepoCard } from '../RepoCard';
-import { Book, Search, Inbox, Sun, Moon } from 'lucide-react';
+import { Book, Search, Inbox, Sun, Moon, Loader2 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 
 export function MobileReadonlyViewer() {
-    const { repositories, userProfile, pendingRepos, theme, toggleTheme } = useStore(useShallow(state => ({
+    const { repositories, userProfile, pendingRepos, theme, toggleTheme, inboxSyncStatus } = useStore(useShallow(state => ({
         repositories: state.data.repositories,
         userProfile: state.userProfile,
         pendingRepos: state.data.pending_repos || [],
         theme: state.theme,
-        toggleTheme: state.toggleTheme
+        toggleTheme: state.toggleTheme,
+        inboxSyncStatus: state.inboxSyncStatus
     })));
     
     const [search, setSearch] = useState('');
@@ -38,7 +39,25 @@ export function MobileReadonlyViewer() {
                         </div>
                         <h1 className="text-xl font-bold text-[var(--color-text)] tracking-tight">GitShelf</h1>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <button
+                            onClick={() => import('@/lib/github/inboxSync').then(m => m.checkRemoteInbox())}
+                            disabled={inboxSyncStatus === 'checking'}
+                            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-[var(--color-surface-2)] rounded-full border border-[var(--color-border)] transition-colors shadow-sm disabled:opacity-60"
+                            aria-label="Check Pending Inbox"
+                        >
+                            {inboxSyncStatus === 'checking' ? (
+                                <><Loader2 className="w-3.5 h-3.5 animate-spin text-blue-500" /><span className="text-[11px] text-blue-500">Checking...</span></>
+                            ) : inboxSyncStatus === 'found' ? (
+                                <><Inbox className="w-3.5 h-3.5 text-blue-500" /><span className="text-[11px] text-blue-500">Found {pendingRepos.length}</span></>
+                            ) : inboxSyncStatus === 'empty' ? (
+                                <><Inbox className="w-3.5 h-3.5 text-green-500" /><span className="text-[11px] text-green-500">Empty</span></>
+                            ) : inboxSyncStatus === 'error' ? (
+                                <><Inbox className="w-3.5 h-3.5 text-red-500" /><span className="text-[11px] text-red-500">Error</span></>
+                            ) : (
+                                <Inbox className="w-4 h-4" />
+                            )}
+                        </button>
                         <button 
                             onClick={toggleTheme}
                             className="p-1.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)] bg-[var(--color-surface-2)] rounded-full border border-[var(--color-border)] transition-colors shadow-sm"

@@ -21,6 +21,7 @@ const getInitialProfile = () => {
 
 export const createAuthSlice: StateCreator<GitShelfStore, [], [], AuthSlice> = (set, get) => ({
     gistSyncStatus: 'idle',
+    inboxSyncStatus: 'idle',
     lastGistSyncTime: null,
     gistSyncError: null,
     githubToken: getInitialToken(),
@@ -29,6 +30,7 @@ export const createAuthSlice: StateCreator<GitShelfStore, [], [], AuthSlice> = (
     gistId: getInitialGistId(),
 
     setGistSyncStatus: (status) => set({ gistSyncStatus: status }),
+    setInboxSyncStatus: (status) => set({ inboxSyncStatus: status }),
     setLastGistSyncTime: (time) => set({ lastGistSyncTime: time }),
     setGistSyncError: (error) => set({ gistSyncError: error }),
     setGithubToken: async (token) => {

@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { Trash2, X, Heart, FolderInput, BookPlus, Plus } from 'lucide-react'
+import { Trash2, X, Heart, FolderInput, BookPlus, Plus, Inbox, Loader2 } from 'lucide-react'
 import { useStore } from '@/store/useStore'
 import { AddRepoModal } from './AddRepoModal'
 import { ViewSwitcher } from './ViewSwitcher'
@@ -330,6 +330,24 @@ export const RepoList = React.memo(function RepoList() {
                             onTopicsChange={(topics) => setSearchTopics(topics)}
                         />
                         <SyncButton />
+                        <button
+                            onClick={() => import('@/lib/github/inboxSync').then(m => m.checkRemoteInbox())}
+                            disabled={!githubToken || useStore.getState().inboxSyncStatus === 'checking'}
+                            title="Check Mobile Pending Inbox on Gist"
+                            className="flex h-[30px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-2)] px-2.5 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text)] hover:border-[var(--color-text-muted)]/40 transition-colors disabled:opacity-50"
+                        >
+                            {useStore(s => s.inboxSyncStatus) === 'checking' ? (
+                                <><Loader2 className="h-3.5 w-3.5 animate-spin text-blue-500" /><span>Checking Inbox...</span></>
+                            ) : useStore(s => s.inboxSyncStatus) === 'found' ? (
+                                <><Inbox className="h-3.5 w-3.5 text-blue-500" /><span className="text-blue-500">Found {useStore.getState().data.pending_repos?.length || 0}</span></>
+                            ) : useStore(s => s.inboxSyncStatus) === 'empty' ? (
+                                <><Inbox className="h-3.5 w-3.5 text-green-500" /><span className="text-green-500">Inbox Empty</span></>
+                            ) : useStore(s => s.inboxSyncStatus) === 'error' ? (
+                                <><Inbox className="h-3.5 w-3.5 text-red-500" /><span className="text-red-500">Check Failed</span></>
+                            ) : (
+                                <><Inbox className="h-3.5 w-3.5" /><span>Inbox</span></>
+                            )}
+                        </button>
                         <ViewSwitcher />
                         <button
                             onClick={() => setShowAddModal(true)}
